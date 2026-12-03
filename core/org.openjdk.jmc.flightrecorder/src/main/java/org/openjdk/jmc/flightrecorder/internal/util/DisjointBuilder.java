@@ -138,7 +138,7 @@ public class DisjointBuilder<T> {
 			} else if (comparison > 0) {
 				high = mid - 1;
 			} else {
-				break;
+				return mid;
 			}
 		}
 		return low;

@@ -36,9 +36,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.Random;
+import java.util.*;
 
 import org.junit.Assert;
 import org.junit.Test;
@@ -114,9 +112,44 @@ public class DisjointBuilderTest {
 	}
 
 	@Test
+	public void testTouchingAdd() throws IOException {
+		DisjointBuilder<RangeObject> builder = new DisjointBuilder<>(START, END);
+		builder.add(range(5, 9));
+		builder.add(range(6, 9));
+		builder.add(range(4, 6));
+		builder.add(range(5, 6));
+		builder.add(range(6, 10));
+
+		Iterable<RangeObject[]> rangeObjects = DisjointBuilder.toArrays(List.of(builder), ARRAY_FACTORY);
+
+		for (RangeObject[] rangeObject : rangeObjects) {
+			checkNoOverlap(rangeObject);
+		}
+	}
+
+	@Test
 	public void testRandomAdd() throws IOException {
 		for (int i = 0; i < 100; i++) {
 			testRandomAdd(i);
+		}
+	}
+
+	@Test
+	public void testRandomTouchingAdd() throws IOException {
+		Random rand = new Random();
+		ArrayList<DisjointBuilder<RangeObject>> builders = new ArrayList<>();
+		for (int i = 0; i < 10; i++) {
+			DisjointBuilder<RangeObject> builder = new DisjointBuilder<>(START, END);
+			for (int j = 0; j < 1000; j++) {
+				int start = rand.nextInt(30);
+				builder.add(new RangeObject(UnitLookup.NUMBER_UNITY.quantity(start),
+						UnitLookup.NUMBER_UNITY.quantity(start + rand.nextInt(10))));
+			}
+			builders.add(builder);
+		}
+		Iterable<RangeObject[]> rangeObjects = DisjointBuilder.toArrays(builders, ARRAY_FACTORY);
+		for (RangeObject[] rangeObject : rangeObjects) {
+			checkNoOverlap(rangeObject);
 		}
 	}
 
@@ -126,6 +159,10 @@ public class DisjointBuilderTest {
 		assertFalse(DisjointBuilder.toArrays(empty, ARRAY_FACTORY).iterator().hasNext());
 		empty.add(new DisjointBuilder<>(START, END));
 		assertFalse(DisjointBuilder.toArrays(empty, ARRAY_FACTORY).iterator().hasNext());
+	}
+
+	private static RangeObject range(long start, long end) {
+		return new RangeObject(UnitLookup.NUMBER_UNITY.quantity(start), UnitLookup.NUMBER_UNITY.quantity(end));
 	}
 
 	private static void testRandomAdd(long randomSeed) throws IOException {
